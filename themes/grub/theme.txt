@@ -1,0 +1,73 @@
+# ============================================================
+# FICSIT OS - GRUB Theme
+# themes/grub/theme.txt
+# FICSIT Corp Boot Terminal
+# ============================================================
+
+# Global
+title-text: "⬡ FICSIT OS"
+title-color: "#F5A623"
+title-font: "JetBrains Mono Bold 18"
+message-font: "JetBrains Mono Regular 12"
+message-color: "#D4A853"
+desktop-color: "#0F0F0F"
+desktop-image: "background.png"
+
+terminal-font: "JetBrains Mono Regular 12"
+terminal-left: "0%"
+terminal-top: "0%"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
+# ── BOOT MENU ────────────────────────────────────────────────
++ boot_menu {
+    left = 30%
+    top = 30%
+    width = 40%
+    height = 40%
+    item_font = "JetBrains Mono Regular 13"
+    item_color = "#D4A853"
+    selected_item_font = "JetBrains Mono Bold 13"
+    selected_item_color = "#F5A623"
+    item_height = 28
+    item_padding = 8
+    item_spacing = 4
+    selected_item_pixmap_style = "select_*.png"
+    menu_pixmap_style = "menu_*.png"
+    scrollbar = false
+}
+
+# ── COUNTDOWN TIMER ──────────────────────────────────────────
++ label {
+    top = 75%
+    left = 0
+    width = 100%
+    align = center
+    id = "__timeout__"
+    text = "⬡ FICSIT OS booting in %d seconds..."
+    color = "#F5A62388"
+    font = "JetBrains Mono Regular 11"
+}
+
+# ── BOTTOM INFO BAR ──────────────────────────────────────────
++ label {
+    top = 90%
+    left = 0
+    width = 100%
+    align = center
+    text = "PIONEER-GRADE ARCH LINUX  |  Press ENTER to boot  |  ESC for BIOS"
+    color = "#F5A62355"
+    font = "JetBrains Mono Regular 10"
+}
+
+# ── FICSIT CORP BANNER ───────────────────────────────────────
++ label {
+    top = 15%
+    left = 0
+    width = 100%
+    align = center
+    text = "FICSIT INCORPORATED — PIONEER ACCESS TERMINAL"
+    color = "#F5A623"
+    font = "JetBrains Mono Bold 14"
+}

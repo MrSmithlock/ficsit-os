@@ -1,0 +1,209 @@
+# ============================================================
+# FICSIT OS - Package List (x86_64)
+# archiso packages.x86_64
+# ============================================================
+
+# ── BASE SYSTEM ──────────────────────────────────────────────
+base
+base-devel
+linux
+linux-firmware
+linux-headers
+mkinitcpio
+grub
+efibootmgr
+intel-ucode
+amd-ucode
+os-prober
+dosfstools
+e2fsprogs
+btrfs-progs
+ntfs-3g
+exfatprogs
+
+# ── BOOTLOADER SUPPORT ───────────────────────────────────────
+efibootmgr
+refind
+
+# ── CHROMEBOOK SPECIFIC ───────────────────────────────────────
+libinput
+xf86-input-libinput
+iio-sensor-proxy
+acpi
+acpid
+
+# ── WAYLAND CORE ──────────────────────────────────────────────
+wayland
+wayland-protocols
+xorg-xwayland
+xdg-utils
+xdg-user-dirs
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+
+# ── HYPRLAND STACK ────────────────────────────────────────────
+hyprland
+hyprpaper
+hyprlock
+xdg-desktop-portal-hyprland
+polkit
+polkit-kde-agent
+qt5-wayland
+qt6-wayland
+qt5ct
+qt6ct
+nwg-look
+
+# ── WAYBAR ────────────────────────────────────────────────────
+waybar
+playerctl
+libappindicator-gtk3
+
+# ── DISPLAY MANAGER ───────────────────────────────────────────
+ly
+
+# ── TERMINAL & LAUNCHER ───────────────────────────────────────
+kitty
+wofi
+foot
+
+# ── FILE MANAGEMENT ───────────────────────────────────────────
+yazi
+p7zip
+unrar
+unzip
+zip
+rsync
+file-roller
+
+# ── BROWSER ───────────────────────────────────────────────────
+firefox
+
+# ── NOTIFICATIONS ─────────────────────────────────────────────
+mako
+libnotify
+
+# ── SCREENSHOT / SCREEN TOOLS ─────────────────────────────────
+grim
+slurp
+wl-clipboard
+swayidle
+brightnessctl
+wlr-randr
+kanshi
+
+# ── AUDIO ─────────────────────────────────────────────────────
+pipewire
+pipewire-alsa
+pipewire-pulse
+pipewire-jack
+wireplumber
+pavucontrol
+alsa-utils
+alsa-firmware
+
+# ── NETWORKING ────────────────────────────────────────────────
+networkmanager
+network-manager-applet
+nm-connection-editor
+bluez
+bluez-utils
+blueman
+iwd
+wireless-regdb
+
+# ── SDR++ DEPENDENCIES ────────────────────────────────────────
+rtl-sdr
+hackrf
+fftw
+glfw
+portaudio
+zstd
+libusb
+airspy
+rtl-sdr-blog
+
+# ── MESHTASTIC / SERIAL ───────────────────────────────────────
+python
+python-pip
+python-pipx
+python-meshtastic
+minicom
+picocom
+
+# ── FONTS ─────────────────────────────────────────────────────
+ttf-jetbrains-mono
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-emoji
+ttf-font-awesome
+ttf-nerd-fonts-symbols
+ttf-nerd-fonts-symbols-common
+
+# ── SHELL & CLI TOOLS ─────────────────────────────────────────
+zsh
+starship
+git
+curl
+wget
+htop
+btop
+fastfetch
+bat
+eza
+fd
+ripgrep
+fzf
+jq
+tree
+neovim
+nano
+man-db
+man-pages
+reflector
+
+# ── SYSTEM TOOLS ──────────────────────────────────────────────
+usbutils
+pciutils
+lshw
+dmidecode
+sof-firmware
+v4l-utils
+inxi
+hwinfo
+smartmontools
+lsof
+strace
+tmux
+screen
+keychain
+gnupg
+openssh
+pass
+
+# ── IMAGE & MEDIA ─────────────────────────────────────────────
+imv
+mpv
+ffmpeg
+imagemagick
+swappy
+
+# ── POWER MANAGEMENT ─────────────────────────────────────────
+tlp
+tlp-rdw
+upower
+power-profiles-daemon
+
+# ── ARCHISO LIVE ENVIRONMENT ──────────────────────────────────
+archiso
+arch-install-scripts
+gptfdisk
+parted
+dialog
+libnewt
+
+# ── THEME TOOLS ───────────────────────────────────────────────
+gtk-engine-murrine
+gnome-themes-extra
+papirus-icon-theme
+xcursor-themes

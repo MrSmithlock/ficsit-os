@@ -1,0 +1,11 @@
+#!/bin/bash
+OPTS="⏻ Shutdown\n⟳ Reboot\n⏾ Suspend\n⏏ Logout\n🔒 Lock"
+CHOICE=$(echo -e "$OPTS" | wofi --dmenu --style /etc/ficsit/wofi/style.css \
+    --prompt "⬡ PIONEER POWER" --width 300 --height 250)
+case "$CHOICE" in
+    *Shutdown) systemctl poweroff ;;
+    *Reboot)   systemctl reboot ;;
+    *Suspend)  systemctl suspend ;;
+    *Logout)   hyprctl dispatch exit ;;
+    *Lock)     hyprlock ;;
+esac

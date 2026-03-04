@@ -1,0 +1,104 @@
+{
+    "_comment": "FICSIT OS - SDR++ Configuration",
+    "_comment2": "Configured for RTL-SDR, HackRF, and AirSpy",
+
+    "bandColors": {
+        "amateur": {"color": "#F5A62388", "enabled": true},
+        "aviation": {"color": "#39CCCC88", "enabled": true},
+        "broadcast": {"color": "#2ECC4088", "enabled": true},
+        "maritime": {"color": "#0074D988", "enabled": true},
+        "military": {"color": "#FF413688", "enabled": false},
+        "misc": {"color": "#B10DC988", "enabled": true},
+        "paging": {"color": "#FF851B88", "enabled": true},
+        "satellite": {"color": "#AAAAAA88", "enabled": true}
+    },
+
+    "bandPlan": "General",
+    "bandPlanEnabled": true,
+    "decimation": 0,
+    "fftHold": false,
+    "fftHoldSpeed": 60,
+    "fftRate": 20,
+    "fftSize": 65536,
+    "fftSmoothing": false,
+    "fftSmoothingSpeed": 100,
+    "fftWindow": 0,
+
+    "frequency": 144000000,
+    "frequencySnap": 0,
+
+    "iqCorrection": false,
+
+    "max": 0.0,
+    "min": -120.0,
+
+    "modulesDirectory": "/usr/lib/sdrpp/plugins",
+
+    "moduleInstances": {
+        "Audio Sink": {
+            "enabled": true,
+            "module": "audio_sink"
+        },
+        "Frequency Manager": {
+            "enabled": true,
+            "module": "frequency_manager"
+        },
+        "Radio": {
+            "enabled": true,
+            "module": "radio"
+        },
+        "Recorder": {
+            "enabled": true,
+            "module": "recorder",
+            "options": {
+                "recPath": "~/ficsit-recordings"
+            }
+        },
+        "RTL-SDR Source": {
+            "enabled": true,
+            "module": "rtl_sdr_source"
+        },
+        "HackRF Source": {
+            "enabled": true,
+            "module": "hackrf_source"
+        },
+        "AirSpy Source": {
+            "enabled": true,
+            "module": "airspy_source"
+        }
+    },
+
+    "recordingPath": "~/ficsit-recordings",
+    "resourcesDirectory": "/usr/share/sdrpp",
+    "showMenu": true,
+    "showWaterfall": true,
+
+    "source": "RTL-SDR Source",
+
+    "theme": "FICSIT Dark",
+    "themes": {
+        "FICSIT Dark": {
+            "bandColor": "#F5A62344",
+            "bgColor": "#0F0F0FFF",
+            "clearColor": "#1A1A1AFF",
+            "fftLineColor": "#F5A623FF",
+            "fftFillColor": "#F5A62333",
+            "fftHoldColor": "#E8890CAA",
+            "fftBorderColor": "#F5A62366",
+            "fftGridColor": "#F5A62322",
+            "freqScaleColor": "#F5A623BB",
+            "staffLineColor": "#2A2A2AFF",
+            "waterfallPalette": 5,
+            "textColor": "#D4A853FF",
+            "inputBgColor": "#1A1A1AFF",
+            "altBgColor": "#242424FF"
+        }
+    },
+
+    "windowSize": {
+        "h": 800,
+        "w": 1400
+    },
+
+    "zoomBw": 1000000
+}

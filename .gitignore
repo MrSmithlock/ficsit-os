@@ -1,0 +1,45 @@
+# FICSIT OS - .gitignore
+
+# Build artifacts — these are large and go in GitHub Releases, not the repo
+build/
+output/
+*.iso
+*.img
+work/
+/tmp/
+
+# Checksums generated during release
+*.md5
+*.sha256
+*.sha1
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.directory
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Secrets — NEVER commit
+*.key
+*.pem
+.env
+secrets/
+
+# Wallpapers — large game screenshots, add your own locally
+# (screenshots in docs/ ARE committed — they are small mockups)
+archiso/airootfs/usr/share/ficsit/wallpapers/*.png
+archiso/airootfs/usr/share/ficsit/wallpapers/*.jpg
+!archiso/airootfs/usr/share/ficsit/wallpapers/.gitkeep
+
+# Local build overrides
+scripts/local-*.sh
+*.log

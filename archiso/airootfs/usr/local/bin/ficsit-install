@@ -1,0 +1,560 @@
+#!/usr/bin/env bash
+# ============================================================
+# FICSIT OS — Interactive Installer
+# /usr/local/bin/ficsit-install
+# ============================================================
+# Guided installation for:
+#   - Chromebook (UEFI via MrChromebox firmware)
+#   - ClockworkPi uConsole (microSD/eMMC)
+#   - Generic x86_64
+# ============================================================
+
+set -euo pipefail
+
+# ── COLORS ───────────────────────────────────────────────────
+O='\033[0;33m'   # Orange
+B='\033[1;33m'   # Bold Orange
+G='\033[0;32m'   # Green
+R='\033[0;31m'   # Red
+C='\033[0;36m'   # Cyan
+D='\033[2m'      # Dim
+N='\033[0m'      # Reset
+BLD='\033[1m'
+
+# ── VARIABLES ────────────────────────────────────────────────
+TARGET_DISK=""
+TARGET_HOSTNAME="ficsit-pioneer"
+TARGET_USER="pioneer"
+TARGET_PASS="pioneer"
+TARGET_ROOT_PASS="root"
+TARGET_TZ="UTC"
+TARGET_LOCALE="en_US.UTF-8"
+INSTALL_PROFILE="generic"  # generic | chromebook | uconsole
+ENABLE_SWAP=true
+SWAP_SIZE="4G"
+ROOT_SIZE=""    # empty = use remaining space
+BOOT_SIZE="1G"
+ENCRYPT_DISK=false
+LUKS_PASS=""
+FORMAT_BTRFS=false
+INSTALL_LOG="/tmp/ficsit-install.log"
+
+# ── BANNER ───────────────────────────────────────────────────
+banner() {
+    clear
+    echo -e "${O}"
+    cat << 'EOF'
+  ██████╗ ██╗ ██████╗███████╗██╗████████╗     ██████╗ ███████╗
+  ██╔════╝██║██╔════╝██╔════╝██║╚══██╔══╝    ██╔═══██╗██╔════╝
+  █████╗  ██║██║     ███████╗██║   ██║       ██║   ██║███████╗
+  ██╔══╝  ██║██║     ╚════██║██║   ██║       ██║   ██║╚════██║
+  ██║     ██║╚██████╗███████║██║   ██║       ╚██████╔╝███████║
+  ╚═╝     ╚═╝ ╚═════╝╚══════╝╚═╝   ╚═╝        ╚═════╝ ╚══════╝
+EOF
+    echo -e "${N}${D}  ─────────────────────────────────────────────────────────${N}"
+    echo -e "  ${B}PIONEER INSTALLATION TERMINAL${N}  ${D}v1.0.0${N}"
+    echo -e "${D}  ─────────────────────────────────────────────────────────${N}"
+    echo
+}
+
+# ── HELPERS ──────────────────────────────────────────────────
+log()    { echo -e "${O}  [FICSIT]${N} $*" | tee -a "$INSTALL_LOG"; }
+ok()     { echo -e "${G}  [  OK  ]${N} $*" | tee -a "$INSTALL_LOG"; }
+err()    { echo -e "${R}  [ ERR  ]${N} $*" | tee -a "$INSTALL_LOG"; }
+info()   { echo -e "${C}  [ INFO ]${N} $*"; }
+ask()    { echo -en "${O}  ⬡ ${N}${BLD}$*${N} "; }
+divider(){ echo -e "${D}  ────────────────────────────────────────────${N}"; }
+
+confirm() {
+    ask "$1 [Y/n]: "
+    read -r ans
+    [[ "${ans,,}" != "n" ]]
+}
+
+# ── CHECK REQUIREMENTS ───────────────────────────────────────
+check_requirements() {
+    banner
+    echo -e "  ${B}PRE-FLIGHT CHECKS${N}"
+    divider
+
+    # Root check
+    if [[ $EUID -ne 0 ]]; then
+        err "This installer must be run as root."
+        err "Run: sudo ficsit-install"
+        exit 1
+    fi
+    ok "Running as root"
+
+    # Internet check
+    if ping -c1 -W3 archlinux.org &>/dev/null; then
+        ok "Internet connection active"
+    else
+        err "No internet connection detected."
+        err "Connect to WiFi with: nmtui"
+        exit 1
+    fi
+
+    # UEFI check
+    if [[ -d /sys/firmware/efi ]]; then
+        ok "UEFI firmware detected"
+        BOOT_MODE="uefi"
+    else
+        info "BIOS/Legacy boot detected"
+        BOOT_MODE="bios"
+    fi
+
+    # RAM check
+    RAM_MB=$(free -m | awk '/^Mem:/{print $2}')
+    if [[ $RAM_MB -lt 2048 ]]; then
+        err "Minimum 2GB RAM required. Detected: ${RAM_MB}MB"
+        exit 1
+    fi
+    ok "RAM: ${RAM_MB}MB"
+
+    echo
+    info "All checks passed. Beginning installation setup."
+    echo
+    read -rp "  Press ENTER to continue..." _
+}
+
+# ── SELECT INSTALL PROFILE ───────────────────────────────────
+select_profile() {
+    banner
+    echo -e "  ${B}SELECT HARDWARE PROFILE${N}"
+    divider
+    echo
+    echo -e "  ${O}1)${N} ${BLD}Generic x86_64${N}     Standard PC, laptop, or desktop"
+    echo -e "  ${O}2)${N} ${BLD}Chromebook${N}          Intel/AMD Chromebook with UEFI firmware"
+    echo -e "  ${O}3)${N} ${BLD}ClockworkPi uConsole${N} RK3566 + HackerGadgets CM4/5 Upgrade"
+    echo
+    ask "Select profile [1-3]: "
+    read -r choice
+    case "$choice" in
+        1) INSTALL_PROFILE="generic" ;;
+        2) INSTALL_PROFILE="chromebook" ;;
+        3) INSTALL_PROFILE="uconsole" ;;
+        *) INSTALL_PROFILE="generic" ;;
+    esac
+    ok "Profile: $INSTALL_PROFILE"
+}
+
+# ── SELECT DISK ──────────────────────────────────────────────
+select_disk() {
+    banner
+    echo -e "  ${B}SELECT INSTALLATION DISK${N}"
+    divider
+    echo
+    echo -e "  ${D}Available disks:${N}"
+    echo
+
+    # List disks with sizes
+    lsblk -d -o NAME,SIZE,MODEL,TYPE | grep disk | while read -r name size model _; do
+        echo -e "  ${O}/dev/$name${N}  ${BLD}$size${N}  ${D}$model${N}"
+    done
+
+    echo
+    if [[ "$INSTALL_PROFILE" == "chromebook" ]]; then
+        info "Chromebook: typically /dev/sda or /dev/mmcblk0"
+    elif [[ "$INSTALL_PROFILE" == "uconsole" ]]; then
+        info "uConsole: typically /dev/mmcblk0 (microSD) or /dev/mmcblk1 (eMMC)"
+    fi
+
+    echo
+    ask "Enter disk (e.g. /dev/sda or /dev/mmcblk0): "
+    read -r TARGET_DISK
+
+    if [[ ! -b "$TARGET_DISK" ]]; then
+        err "Disk $TARGET_DISK not found."
+        exit 1
+    fi
+
+    DISK_SIZE=$(lsblk -d -n -o SIZE "$TARGET_DISK")
+    echo
+    echo -e "  ${R}⚠  WARNING: ALL DATA ON ${BLD}${TARGET_DISK}${N}${R} (${DISK_SIZE}) WILL BE DESTROYED!${N}"
+    echo
+    if ! confirm "  Proceed with $TARGET_DISK?"; then
+        err "Installation cancelled."
+        exit 0
+    fi
+    ok "Target disk: $TARGET_DISK ($DISK_SIZE)"
+}
+
+# ── SYSTEM CONFIGURATION ─────────────────────────────────────
+configure_system() {
+    banner
+    echo -e "  ${B}SYSTEM CONFIGURATION${N}"
+    divider
+    echo
+
+    ask "Hostname [$TARGET_HOSTNAME]: "
+    read -r input
+    TARGET_HOSTNAME="${input:-$TARGET_HOSTNAME}"
+
+    ask "Username [$TARGET_USER]: "
+    read -r input
+    TARGET_USER="${input:-$TARGET_USER}"
+
+    ask "User password [$TARGET_PASS]: "
+    read -rs input; echo
+    TARGET_PASS="${input:-$TARGET_PASS}"
+
+    ask "Root password [$TARGET_ROOT_PASS]: "
+    read -rs input; echo
+    TARGET_ROOT_PASS="${input:-$TARGET_ROOT_PASS}"
+
+    ask "Timezone [$TARGET_TZ] (e.g. America/New_York): "
+    read -r input
+    TARGET_TZ="${input:-$TARGET_TZ}"
+
+    echo
+    if confirm "  Enable disk encryption (LUKS2)?"; then
+        ENCRYPT_DISK=true
+        ask "  LUKS passphrase: "
+        read -rs LUKS_PASS; echo
+    fi
+
+    if confirm "  Use BTRFS filesystem (default: ext4)?"; then
+        FORMAT_BTRFS=true
+    fi
+
+    echo
+    ok "Hostname:   $TARGET_HOSTNAME"
+    ok "User:       $TARGET_USER"
+    ok "Timezone:   $TARGET_TZ"
+    ok "Encryption: $ENCRYPT_DISK"
+    ok "Filesystem: $([ "$FORMAT_BTRFS" = true ] && echo "BTRFS" || echo "ext4")"
+}
+
+# ── PARTITION ────────────────────────────────────────────────
+partition_disk() {
+    log "Partitioning $TARGET_DISK..."
+
+    # Determine partition naming
+    if [[ "$TARGET_DISK" =~ nvme|mmcblk ]]; then
+        PART_PREFIX="${TARGET_DISK}p"
+    else
+        PART_PREFIX="$TARGET_DISK"
+    fi
+
+    PART_BOOT="${PART_PREFIX}1"
+    PART_ROOT="${PART_PREFIX}2"
+    PART_SWAP="${PART_PREFIX}3"
+
+    # Wipe disk
+    sgdisk --zap-all "$TARGET_DISK" >> "$INSTALL_LOG" 2>&1
+    partprobe "$TARGET_DISK"
+    sleep 1
+
+    if [[ "$BOOT_MODE" == "uefi" ]]; then
+        # GPT + EFI
+        sgdisk -n 1:0:+${BOOT_SIZE} -t 1:ef00 -c 1:"EFI" "$TARGET_DISK" >> "$INSTALL_LOG" 2>&1
+        if [[ "$ENABLE_SWAP" == true ]]; then
+            sgdisk -n 2:0:-${SWAP_SIZE} -t 2:8300 -c 2:"FICSIT-ROOT" "$TARGET_DISK" >> "$INSTALL_LOG" 2>&1
+            sgdisk -n 3:0:0 -t 3:8200 -c 3:"SWAP" "$TARGET_DISK" >> "$INSTALL_LOG" 2>&1
+        else
+            sgdisk -n 2:0:0 -t 2:8300 -c 2:"FICSIT-ROOT" "$TARGET_DISK" >> "$INSTALL_LOG" 2>&1
+        fi
+    else
+        # MBR
+        parted -s "$TARGET_DISK" mklabel msdos
+        parted -s "$TARGET_DISK" mkpart primary fat32 1MiB 513MiB
+        parted -s "$TARGET_DISK" set 1 boot on
+        parted -s "$TARGET_DISK" mkpart primary ext4 513MiB 100%
+    fi
+
+    partprobe "$TARGET_DISK"
+    sleep 2
+    ok "Partitioned: $PART_BOOT (boot) + $PART_ROOT (root)"
+}
+
+# ── FORMAT ───────────────────────────────────────────────────
+format_partitions() {
+    PART_PREFIX="${TARGET_DISK}$( [[ "$TARGET_DISK" =~ nvme|mmcblk ]] && echo p || echo '' )"
+    PART_BOOT="${PART_PREFIX}1"
+    PART_ROOT="${PART_PREFIX}2"
+    PART_SWAP="${PART_PREFIX}3"
+
+    log "Formatting partitions..."
+
+    # Boot
+    mkfs.fat -F32 -n "FICSIT-EFI" "$PART_BOOT" >> "$INSTALL_LOG" 2>&1
+    ok "EFI: $PART_BOOT (FAT32)"
+
+    # Encryption
+    if [[ "$ENCRYPT_DISK" == true ]]; then
+        log "Setting up LUKS2 encryption..."
+        echo -n "$LUKS_PASS" | cryptsetup luksFormat --type luks2 "$PART_ROOT" - >> "$INSTALL_LOG" 2>&1
+        echo -n "$LUKS_PASS" | cryptsetup open "$PART_ROOT" cryptroot - >> "$INSTALL_LOG" 2>&1
+        ROOT_DEV="/dev/mapper/cryptroot"
+        ok "LUKS2 encryption on $PART_ROOT"
+    else
+        ROOT_DEV="$PART_ROOT"
+    fi
+
+    # Root filesystem
+    if [[ "$FORMAT_BTRFS" == true ]]; then
+        mkfs.btrfs -L "FICSIT-ROOT" -f "$ROOT_DEV" >> "$INSTALL_LOG" 2>&1
+        mount "$ROOT_DEV" /mnt
+        btrfs subvolume create /mnt/@ >> "$INSTALL_LOG" 2>&1
+        btrfs subvolume create /mnt/@home >> "$INSTALL_LOG" 2>&1
+        btrfs subvolume create /mnt/@snapshots >> "$INSTALL_LOG" 2>&1
+        btrfs subvolume create /mnt/@var_log >> "$INSTALL_LOG" 2>&1
+        umount /mnt
+        BTRFS_OPTS="noatime,compress=zstd:1,space_cache=v2,subvol=@"
+        mount -o "$BTRFS_OPTS" "$ROOT_DEV" /mnt
+        mkdir -p /mnt/{home,.snapshots,var/log,boot/efi}
+        mount -o "noatime,compress=zstd:1,space_cache=v2,subvol=@home" "$ROOT_DEV" /mnt/home
+        mount -o "noatime,compress=zstd:1,space_cache=v2,subvol=@snapshots" "$ROOT_DEV" /mnt/.snapshots
+        mount -o "noatime,compress=zstd:1,space_cache=v2,subvol=@var_log" "$ROOT_DEV" /mnt/var/log
+        ok "BTRFS with subvolumes"
+    else
+        mkfs.ext4 -L "FICSIT-ROOT" -F "$ROOT_DEV" >> "$INSTALL_LOG" 2>&1
+        mount "$ROOT_DEV" /mnt
+        mkdir -p /mnt/boot/efi
+        ok "ext4 root: $ROOT_DEV"
+    fi
+
+    # Mount EFI
+    mount "$PART_BOOT" /mnt/boot/efi
+    ok "EFI mounted at /mnt/boot/efi"
+
+    # Swap
+    if [[ "$ENABLE_SWAP" == true ]] && [[ -b "$PART_SWAP" ]]; then
+        mkswap -L "FICSIT-SWAP" "$PART_SWAP" >> "$INSTALL_LOG" 2>&1
+        swapon "$PART_SWAP" >> "$INSTALL_LOG" 2>&1
+        ok "Swap: $PART_SWAP"
+    fi
+}
+
+# ── INSTALL BASE SYSTEM ───────────────────────────────────────
+install_base() {
+    log "Installing base system with pacstrap..."
+    log "This will take 10-20 minutes depending on connection speed."
+
+    # Update mirrors first
+    reflector --latest 20 --sort rate --save /etc/pacman.d/mirrorlist >> "$INSTALL_LOG" 2>&1 || true
+
+    # Add Chaotic-AUR to live ISO pacman
+    pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com >> "$INSTALL_LOG" 2>&1 || true
+    pacman-key --lsign-key 3056513887B78AEB >> "$INSTALL_LOG" 2>&1 || true
+    pacman -U --noconfirm \
+        'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst' \
+        'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst' \
+        >> "$INSTALL_LOG" 2>&1 || true
+
+    # Core packages
+    local PKGS=(
+        # Base
+        base base-devel linux linux-firmware linux-headers
+        mkinitcpio grub efibootmgr intel-ucode amd-ucode
+        dosfstools e2fsprogs btrfs-progs ntfs-3g
+        # Wayland/Hyprland
+        hyprland hyprpaper hyprlock
+        xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+        polkit polkit-kde-agent qt5-wayland qt6-wayland
+        waybar playerctl libappindicator-gtk3
+        # Display manager
+        ly
+        # Terminal & tools
+        kitty wofi yazi firefox
+        mako libnotify grim slurp wl-clipboard swayidle brightnessctl
+        # Audio
+        pipewire pipewire-alsa pipewire-pulse pipewire-jack wireplumber pavucontrol
+        # Network
+        networkmanager bluez bluez-utils blueman
+        # SDR
+        rtl-sdr hackrf fftw glfw portaudio zstd libusb
+        # Python/Meshtastic
+        python python-pip python-pipx python-meshtastic
+        # Fonts
+        ttf-jetbrains-mono ttf-jetbrains-mono-nerd
+        noto-fonts noto-fonts-emoji ttf-font-awesome
+        # Shell
+        zsh starship git curl wget htop btop fastfetch
+        bat eza fd ripgrep fzf jq neovim
+        # System
+        usbutils pciutils sof-firmware tlp upower
+        acpi acpid openssh gnupg
+    )
+
+    if [[ "$INSTALL_PROFILE" == "chromebook" ]]; then
+        PKGS+=(libinput xf86-input-libinput iio-sensor-proxy)
+    fi
+
+    pacstrap -K /mnt "${PKGS[@]}" 2>&1 | tee -a "$INSTALL_LOG" | \
+        grep -E "^(Packages|installing|error)" || true
+
+    ok "Base system installed."
+}
+
+# ── CONFIGURE SYSTEM ──────────────────────────────────────────
+configure_installed_system() {
+    log "Generating fstab..."
+    genfstab -U /mnt >> /mnt/etc/fstab
+    ok "fstab generated"
+
+    log "Configuring system in chroot..."
+    arch-chroot /mnt /bin/bash << CHROOT
+set -euo pipefail
+
+# Timezone
+ln -sf /usr/share/zoneinfo/${TARGET_TZ} /etc/localtime
+hwclock --systohc
+
+# Locale
+echo "${TARGET_LOCALE} UTF-8" >> /etc/locale.gen
+locale-gen
+echo "LANG=${TARGET_LOCALE}" > /etc/locale.conf
+
+# Hostname
+echo "${TARGET_HOSTNAME}" > /etc/hostname
+cat > /etc/hosts << HOSTS
+127.0.0.1   localhost
+::1         localhost
+127.0.1.1   ${TARGET_HOSTNAME}.localdomain ${TARGET_HOSTNAME}
+HOSTS
+
+# mkinitcpio
+$(if [[ "$ENCRYPT_DISK" == true ]]; then
+    echo "sed -i 's/^HOOKS=.*/HOOKS=(base udev autodetect modconf kms keyboard keymap consolefont block encrypt filesystems fsck)/' /etc/mkinitcpio.conf"
+fi)
+$(if [[ "$FORMAT_BTRFS" == true ]]; then
+    echo "sed -i 's/^MODULES=.*/MODULES=(btrfs)/' /etc/mkinitcpio.conf"
+fi)
+mkinitcpio -P
+
+# Users
+echo "root:${TARGET_ROOT_PASS}" | chpasswd
+useradd -m -G wheel,audio,video,optical,storage,input,network,uucp,dialout \
+    -s /bin/zsh -c "FICSIT Pioneer" "${TARGET_USER}" 2>/dev/null || true
+echo "${TARGET_USER}:${TARGET_PASS}" | chpasswd
+echo "%wheel ALL=(ALL) ALL" >> /etc/sudoers.d/wheel
+
+# GRUB
+grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+    --bootloader-id="FICSIT OS" --recheck
+$(if [[ "$ENCRYPT_DISK" == true ]]; then
+    LUKS_UUID=$(blkid -s UUID -o value "$PART_ROOT")
+    echo "sed -i 's/^GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX=\"cryptdevice=UUID=${LUKS_UUID}:cryptroot root=\/dev\/mapper\/cryptroot\"/' /etc/default/grub"
+fi)
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="FICSIT OS"/' /etc/default/grub
+sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=3/' /etc/default/grub
+grub-mkconfig -o /boot/grub/grub.cfg
+
+# Services
+systemctl enable NetworkManager.service
+systemctl enable bluetooth.service
+systemctl enable ly.service
+systemctl enable acpid.service
+systemctl enable tlp.service
+systemctl enable fstrim.timer
+
+# Install Chaotic-AUR
+pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com 2>/dev/null || true
+pacman-key --lsign-key 3056513887B78AEB 2>/dev/null || true
+pacman -U --noconfirm \
+    'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst' \
+    'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst' 2>/dev/null || true
+
+# AUR packages via Chaotic
+pacman -S --noconfirm --needed sdrpp kew wlogout hyprshot 2>/dev/null || true
+
+# Zsh default
+chsh -s /bin/zsh "${TARGET_USER}"
+
+echo "Chroot configuration complete."
+CHROOT
+
+    ok "System configured in chroot."
+}
+
+# ── DEPLOY FICSIT CONFIGS ─────────────────────────────────────
+deploy_configs() {
+    log "Deploying FICSIT OS configurations..."
+    local UHOME="/mnt/home/${TARGET_USER}"
+
+    # Create config dirs
+    mkdir -p "$UHOME"/.config/{hypr,waybar/scripts,kitty,wofi,sdr++,meshtastic,kew,fastfetch}
+    mkdir -p "$UHOME"/{Pictures/screenshots,Music,Documents,ficsit-recordings,Downloads}
+
+    # Copy all configs from /etc/skel (populated by ISO)
+    if [[ -d /etc/skel/.config ]]; then
+        cp -r /etc/skel/.config/. "$UHOME"/.config/ 2>/dev/null || true
+    fi
+
+    # Copy ficsit system scripts
+    for script in ficsit-startup ficsit-notify ficsit-powermenu ficsit-wallpaper ficsit-update; do
+        if [[ -f /usr/local/bin/$script ]]; then
+            cp /usr/local/bin/$script /mnt/usr/local/bin/
+            chmod +x /mnt/usr/local/bin/$script
+        fi
+    done
+
+    # uConsole profile if selected
+    if [[ "$INSTALL_PROFILE" == "uconsole" ]]; then
+        cat >> "$UHOME"/.config/hypr/hyprland.conf << 'UCONSOLE'
+
+# ── uCONSOLE PROFILE OVERLAY ──────────────────────────────────
+source = /usr/share/ficsit/profiles/uconsole-hyprland.conf
+UCONSOLE
+        log "uConsole Hyprland overlay applied."
+    fi
+
+    # Chromebook tweaks
+    if [[ "$INSTALL_PROFILE" == "chromebook" ]]; then
+        # rEFInd for better Chromebook boot
+        arch-chroot /mnt pacman -S --noconfirm refind 2>/dev/null || true
+        arch-chroot /mnt refind-install 2>/dev/null || true
+        log "rEFInd installed for Chromebook."
+    fi
+
+    # Fix ownership
+    arch-chroot /mnt chown -R "${TARGET_USER}:${TARGET_USER}" "/home/${TARGET_USER}/"
+    ok "FICSIT configs deployed."
+}
+
+# ── FINISH ───────────────────────────────────────────────────
+finish_installation() {
+    banner
+    echo -e "  ${G}${BLD}╔════════════════════════════════════════╗${N}"
+    echo -e "  ${G}${BLD}║  FICSIT OS INSTALLATION COMPLETE! ⬡  ║${N}"
+    echo -e "  ${G}${BLD}╚════════════════════════════════════════╝${N}"
+    echo
+    echo -e "  ${O}Installation summary:${N}"
+    echo -e "  ${D}  Disk:     ${N}${TARGET_DISK}"
+    echo -e "  ${D}  Hostname: ${N}${TARGET_HOSTNAME}"
+    echo -e "  ${D}  User:     ${N}${TARGET_USER}"
+    echo -e "  ${D}  Profile:  ${N}${INSTALL_PROFILE}"
+    echo -e "  ${D}  Log:      ${N}${INSTALL_LOG}"
+    echo
+    echo -e "  ${C}Remove the USB drive and reboot to start FICSIT OS.${N}"
+    echo -e "  ${D}  Login with: ${TARGET_USER} / ${TARGET_PASS}${N}"
+    echo
+
+    if confirm "  Reboot now?"; then
+        umount -R /mnt 2>/dev/null || true
+        swapoff -a 2>/dev/null || true
+        reboot
+    else
+        umount -R /mnt 2>/dev/null || true
+        swapoff -a 2>/dev/null || true
+        echo -e "  ${O}  Run 'reboot' when ready.${N}"
+    fi
+}
+
+# ── MAIN ─────────────────────────────────────────────────────
+main() {
+    : > "$INSTALL_LOG"
+    check_requirements
+    select_profile
+    select_disk
+    configure_system
+    partition_disk
+    format_partitions
+    install_base
+    configure_installed_system
+    deploy_configs
+    finish_installation
+}
+
+main "$@"

@@ -1,0 +1,199 @@
+{
+    "layer": "top",
+    "position": "top",
+    "height": 36,
+    "spacing": 4,
+    "margin-top": 6,
+    "margin-left": 10,
+    "margin-right": 10,
+    "exclusive": true,
+
+    "modules-left": [
+        "custom/ficsit-logo",
+        "hyprland/workspaces",
+        "hyprland/window"
+    ],
+
+    "modules-center": [
+        "clock"
+    ],
+
+    "modules-right": [
+        "custom/media",
+        "pulseaudio",
+        "network",
+        "bluetooth",
+        "battery",
+        "backlight",
+        "cpu",
+        "memory",
+        "temperature",
+        "custom/sdr",
+        "custom/meshtastic",
+        "tray",
+        "custom/power"
+    ],
+
+    "custom/ficsit-logo": {
+        "format": "⬡ FICSIT OS",
+        "tooltip": false,
+        "on-click": "wofi --show drun --style /etc/ficsit/wofi/style.css"
+    },
+
+    "hyprland/workspaces": {
+        "format": "{icon}",
+        "format-icons": {
+            "1": "①",
+            "2": "②",
+            "3": "③",
+            "4": "④",
+            "5": "⑤",
+            "6": "⑥",
+            "7": "⑦",
+            "8": "⑧",
+            "9": "⑨",
+            "10": "⑩",
+            "urgent": "",
+            "active": "",
+            "default": ""
+        },
+        "persistent-workspaces": {
+            "*": [1, 2, 3, 4, 5]
+        },
+        "on-scroll-up": "hyprctl dispatch workspace e+1",
+        "on-scroll-down": "hyprctl dispatch workspace e-1"
+    },
+
+    "hyprland/window": {
+        "format": "{}",
+        "max-length": 40,
+        "separate-outputs": true
+    },
+
+    "clock": {
+        "format": "⬡ {:%H:%M  %a %d %b}",
+        "format-alt": "CYCLE {:%Y-%m-%d  %H:%M:%S}",
+        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
+        "interval": 1
+    },
+
+    "custom/media": {
+        "format": "{icon} {}",
+        "return-type": "json",
+        "max-length": 30,
+        "format-icons": {
+            "spotify": " ",
+            "default": "♫ "
+        },
+        "escape": true,
+        "exec": "$HOME/.config/waybar/scripts/mediaplayer.py 2>/dev/null",
+        "on-click": "playerctl play-pause"
+    },
+
+    "pulseaudio": {
+        "scroll-step": 5,
+        "format": "{icon} {volume}%",
+        "format-bluetooth": "󰂯 {volume}%",
+        "format-bluetooth-muted": "󰂲",
+        "format-muted": "󰝟",
+        "format-icons": {
+            "headphone": "󰋋",
+            "hands-free": "󰋎",
+            "headset": "󰋎",
+            "phone": "",
+            "portable": "",
+            "car": "",
+            "default": ["󰕿", "󰖀", "󰕾"]
+        },
+        "on-click": "pavucontrol"
+    },
+
+    "network": {
+        "format-wifi": "󰤨 {signalStrength}%",
+        "format-ethernet": "󰈀 {ipaddr}",
+        "format-disconnected": "󰤭",
+        "format-linked": "󰤫",
+        "tooltip-format": "󰤨 {essid}\n{ipaddr}/{cidr}\n󰕒 {bandwidthUpBits}  󰇚 {bandwidthDownBits}",
+        "tooltip-format-disconnected": "DISCONNECTED",
+        "on-click": "kitty -e nmtui",
+        "interval": 5
+    },
+
+    "bluetooth": {
+        "format": "󰂯",
+        "format-connected": "󰂱 {num_connections}",
+        "format-disabled": "󰂲",
+        "tooltip-format": "{controller_alias}\t{controller_address}",
+        "tooltip-format-connected": "{controller_alias}\n\n{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}\t{device_address}",
+        "on-click": "blueman-manager"
+    },
+
+    "battery": {
+        "states": {
+            "good": 95,
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-plugged": "󰚥 {capacity}%",
+        "format-alt": "{icon} {time}",
+        "format-icons": ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
+        "tooltip-format": "{timeTo}\nCycle: {capacity}% | {power}W"
+    },
+
+    "backlight": {
+        "device": "intel_backlight",
+        "format": "󰛩 {percent}%",
+        "format-icons": ["󰛩", "󰛩", "󰛩"],
+        "on-scroll-up": "brightnessctl set 5%+",
+        "on-scroll-down": "brightnessctl set 5%-"
+    },
+
+    "cpu": {
+        "format": "󰍛 {usage}%",
+        "tooltip": true,
+        "interval": 2,
+        "on-click": "kitty -e htop"
+    },
+
+    "memory": {
+        "format": "󰾆 {used:0.1f}G",
+        "tooltip-format": "RAM: {used:0.1f}/{total:0.1f} GiB\nSWAP: {swapUsed:0.1f}/{swapTotal:0.1f} GiB",
+        "interval": 5,
+        "on-click": "kitty -e htop"
+    },
+
+    "temperature": {
+        "thermal-zone": 0,
+        "hwmon-path": "/sys/class/hwmon/hwmon0/temp1_input",
+        "critical-threshold": 80,
+        "format-critical": "󰸁 {temperatureC}°C",
+        "format": "󰔏 {temperatureC}°C",
+        "interval": 5
+    },
+
+    "custom/sdr": {
+        "format": "󰐻 SDR",
+        "tooltip": "Launch SDR++",
+        "on-click": "kitty --class sdr++ -e sdr++"
+    },
+
+    "custom/meshtastic": {
+        "format": "󱘖 MESH",
+        "tooltip": "Meshtastic TUI",
+        "on-click": "kitty --title meshtastic -e meshtastic-tui"
+    },
+
+    "tray": {
+        "icon-size": 16,
+        "spacing": 8
+    },
+
+    "custom/power": {
+        "format": "⏻",
+        "tooltip": "Power Menu",
+        "on-click": "/usr/local/bin/ficsit-powermenu"
+    }
+}

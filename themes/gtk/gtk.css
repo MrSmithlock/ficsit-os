@@ -1,0 +1,165 @@
+/* ============================================================
+   FICSIT OS - GTK3/4 Theme
+   gtk.css - FICSIT Corp Industrial Dark Theme
+   ============================================================ */
+
+@define-color ficsit_orange      #F5A623;
+@define-color ficsit_orange_dark #E8890C;
+@define-color ficsit_bg          #0F0F0F;
+@define-color ficsit_bg2         #1A1A1A;
+@define-color ficsit_bg3         #242424;
+@define-color ficsit_border      rgba(245, 166, 35, 0.3);
+@define-color ficsit_text        #D4A853;
+@define-color ficsit_text_dim    rgba(212, 168, 83, 0.6);
+@define-color ficsit_red         #FF4136;
+@define-color ficsit_green       #2ECC40;
+
+/* === WINDOW === */
+window {
+    background-color: @ficsit_bg;
+    color: @ficsit_text;
+}
+
+/* === HEADER BAR === */
+headerbar {
+    background-color: @ficsit_bg2;
+    border-bottom: 1px solid @ficsit_border;
+    color: @ficsit_text;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+
+headerbar .title {
+    color: @ficsit_orange;
+    font-weight: bold;
+}
+
+/* === BUTTONS === */
+button {
+    background-color: @ficsit_bg3;
+    color: @ficsit_text;
+    border: 1px solid @ficsit_border;
+    border-radius: 3px;
+    padding: 6px 14px;
+    transition: all 0.15s;
+}
+
+button:hover {
+    background-color: rgba(245, 166, 35, 0.15);
+    border-color: @ficsit_orange;
+    color: @ficsit_orange;
+}
+
+button:active {
+    background-color: rgba(245, 166, 35, 0.25);
+}
+
+button.suggested-action {
+    background-color: @ficsit_orange;
+    color: #1A1A1A;
+    border-color: @ficsit_orange_dark;
+    font-weight: bold;
+}
+
+button.suggested-action:hover {
+    background-color: @ficsit_orange_dark;
+}
+
+button.destructive-action {
+    background-color: rgba(255, 65, 54, 0.15);
+    color: @ficsit_red;
+    border-color: rgba(255, 65, 54, 0.4);
+}
+
+/* === ENTRY / TEXT INPUT === */
+entry {
+    background-color: @ficsit_bg2;
+    color: @ficsit_text;
+    border: 1px solid @ficsit_border;
+    border-radius: 3px;
+    padding: 6px 10px;
+    caret-color: @ficsit_orange;
+}
+
+entry:focus {
+    border-color: @ficsit_orange;
+    box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.2);
+}
+
+/* === SELECTION === */
+*:selected {
+    background-color: rgba(245, 166, 35, 0.25);
+    color: @ficsit_orange;
+}
+
+/* === SCROLLBAR === */
+scrollbar {
+    background-color: @ficsit_bg2;
+}
+
+scrollbar slider {
+    background-color: rgba(245, 166, 35, 0.3);
+    border-radius: 3px;
+    min-width: 6px;
+    min-height: 6px;
+}
+
+scrollbar slider:hover {
+    background-color: rgba(245, 166, 35, 0.6);
+}
+
+/* === MENU === */
+menu, .menu, .context-menu {
+    background-color: @ficsit_bg2;
+    border: 1px solid @ficsit_border;
+    border-radius: 4px;
+    padding: 4px 0;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+}
+
+menuitem {
+    color: @ficsit_text;
+    padding: 6px 16px;
+}
+
+menuitem:hover {
+    background-color: rgba(245, 166, 35, 0.15);
+    color: @ficsit_orange;
+}
+
+/* === TOOLTIP === */
+tooltip {
+    background-color: @ficsit_bg2;
+    color: @ficsit_text;
+    border: 1px solid @ficsit_border;
+    border-radius: 4px;
+    padding: 6px 10px;
+}
+
+/* === PROGRESS BAR === */
+progressbar trough {
+    background-color: @ficsit_bg2;
+    border: 1px solid @ficsit_border;
+    border-radius: 3px;
+}
+
+progressbar progress {
+    background-color: @ficsit_orange;
+    border-radius: 3px;
+}
+
+/* === SEPARATOR === */
+separator {
+    background-color: @ficsit_border;
+    min-height: 1px;
+    min-width: 1px;
+}
+
+/* === LABEL === */
+label {
+    color: @ficsit_text;
+}
+
+.title-1 { color: @ficsit_orange; font-size: 1.4em; font-weight: bold; }
+.title-2 { color: @ficsit_orange; font-size: 1.2em; font-weight: bold; }
+.caption { color: @ficsit_text_dim; font-size: 0.85em; }
+.dim-label { color: @ficsit_text_dim; }

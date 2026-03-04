@@ -1,0 +1,13 @@
+#!/bin/bash
+# Cycle through FICSIT wallpapers
+WALLPAPERS=(
+    /usr/share/ficsit/wallpapers/ficsit_factory_main.png
+    /usr/share/ficsit/wallpapers/ficsit_hub_interior.png
+    /usr/share/ficsit/wallpapers/ficsit_pipeline_sunset.png
+)
+MONITOR="${1:-eDP-1}"
+IDX_FILE="$HOME/.cache/ficsit-wallpaper-idx"
+IDX=$((( $(cat "$IDX_FILE" 2>/dev/null || echo 0) + 1 ) % ${#WALLPAPERS[@]}))
+echo "$IDX" > "$IDX_FILE"
+hyprctl hyprpaper wallpaper "$MONITOR,${WALLPAPERS[$IDX]}"
+ficsit-notify "Wallpaper" "Changed to $(basename ${WALLPAPERS[$IDX]})"

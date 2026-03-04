@@ -1,0 +1,11 @@
+path=~/Music
+primaryColor=214
+secondaryColor=172
+coverColor=214
+visualizer=1
+visualizerHeight=8
+shuffle=0
+repeat=0
+followSymlinks=1
+showCover=1
+utf8=1

@@ -1,0 +1,10 @@
+#!/bin/bash
+# FICSIT OS - Startup initialization
+mkdir -p ~/Pictures/screenshots ~/ficsit-recordings ~/Music ~/Documents ~/Downloads
+hyprctl setcursor ficsit-cursor 24 2>/dev/null || true
+mako &
+swayidle -w \
+    timeout 600 'hyprlock' \
+    timeout 900 'hyprctl dispatch dpms off' \
+    resume 'hyprctl dispatch dpms on' \
+    before-sleep 'hyprlock' &

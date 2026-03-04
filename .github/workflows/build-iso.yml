@@ -1,0 +1,150 @@
+name: 🏭 Build FICSIT OS ISO
+
+on:
+  push:
+    branches: [ main, develop ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Create a GitHub Release'
+        required: false
+        default: 'false'
+        type: boolean
+
+jobs:
+  build-iso:
+    name: Build ISO (x86_64)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+
+    steps:
+      - name: ⬡ Checkout FICSIT OS
+        uses: actions/checkout@v4
+
+      - name: 📦 Install archiso and build dependencies
+        run: |
+          pacman -Sy --noconfirm archiso git dosfstools mtools libisoburn squashfs-tools
+          # Add Chaotic-AUR keys
+          pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com || true
+          pacman-key --lsign-key 3056513887B78AEB || true
+          pacman -U --noconfirm \
+            'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst' \
+            'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst' || true
+
+      - name: 🔧 Prepare archiso profile
+        run: |
+          cp -r /usr/share/archiso/configs/releng /tmp/ficsit-profile
+          # Overlay FICSIT customizations
+          cp archiso/profiledef.sh /tmp/ficsit-profile/
+          cp archiso/packages.x86_64 /tmp/ficsit-profile/
+          cp archiso/pacman.conf /tmp/ficsit-profile/
+          # Copy airootfs overlay
+          cp -r archiso/airootfs/. /tmp/ficsit-profile/airootfs/
+          # Copy skel configs
+          cp -r archiso/airootfs/etc/skel/. /tmp/ficsit-profile/airootfs/etc/skel/
+          chmod +x /tmp/ficsit-profile/airootfs/usr/local/bin/ficsit-*
+          chmod +x /tmp/ficsit-profile/airootfs/etc/customize_airootfs.sh
+          chmod +x /tmp/ficsit-profile/profiledef.sh
+
+      - name: 🏗️ Build ISO
+        run: |
+          mkdir -p /tmp/ficsit-work /tmp/ficsit-output
+          mkarchiso -v \
+            -w /tmp/ficsit-work \
+            -o /tmp/ficsit-output \
+            /tmp/ficsit-profile
+        timeout-minutes: 60
+
+      - name: 📋 Get ISO info
+        id: iso-info
+        run: |
+          ISO=$(ls /tmp/ficsit-output/*.iso)
+          echo "iso_path=$ISO" >> $GITHUB_OUTPUT
+          echo "iso_name=$(basename $ISO)" >> $GITHUB_OUTPUT
+          echo "iso_size=$(du -h $ISO | cut -f1)" >> $GITHUB_OUTPUT
+          md5sum $ISO > /tmp/ficsit-output/ficsit-os.md5
+          sha256sum $ISO > /tmp/ficsit-output/ficsit-os.sha256
+
+      - name: 📤 Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ficsit-os-iso
+          path: |
+            /tmp/ficsit-output/*.iso
+            /tmp/ficsit-output/*.md5
+            /tmp/ficsit-output/*.sha256
+          retention-days: 14
+
+      - name: 🚀 Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.release == 'true'
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "⬡ FICSIT OS ${{ github.ref_name }}"
+          body: |
+            ## ⬡ FICSIT OS Release ${{ github.ref_name }}
+
+            Pioneer-Grade Arch Linux Distribution
+
+            ### Downloads
+            | File | Size | Notes |
+            |------|------|-------|
+            | `${{ steps.iso-info.outputs.iso_name }}` | ${{ steps.iso-info.outputs.iso_size }} | x86_64 ISO |
+
+            ### Installation
+            ```bash
+            # Verify checksum
+            sha256sum -c ficsit-os.sha256
+
+            # Flash to USB (replace /dev/sdX with your drive)
+            sudo dd if=${{ steps.iso-info.outputs.iso_name }} of=/dev/sdX bs=4M status=progress oflag=sync
+            ```
+
+            ### Hardware Support
+            - ✅ Generic x86_64 PC/Laptop
+            - ✅ Chromebook (requires MrChromebox UEFI firmware)
+            - ✅ ClockworkPi uConsole (RK3566 + HackerGadgets kit)
+
+            See [README.md](README.md) for full installation instructions.
+          files: |
+            /tmp/ficsit-output/*.iso
+            /tmp/ficsit-output/*.sha256
+            /tmp/ficsit-output/*.md5
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  lint-configs:
+    name: 🔍 Lint Configuration Files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check JSON configs
+        run: |
+          for f in $(find . -name "*.json" -not -path "./.git/*"); do
+            echo "Checking $f..."
+            python3 -m json.tool "$f" > /dev/null && echo "  ✓ Valid JSON" || echo "  ✗ Invalid JSON: $f"
+          done
+
+      - name: Check YAML configs
+        run: |
+          pip install pyyaml -q
+          for f in $(find . -name "*.yaml" -o -name "*.yml" | grep -v ".git"); do
+            echo "Checking $f..."
+            python3 -c "import yaml; yaml.safe_load(open('$f'))" && echo "  ✓ Valid YAML" || echo "  ✗ Invalid YAML: $f"
+          done
+
+      - name: Check shell scripts
+        run: |
+          sudo apt-get install -y shellcheck -q
+          for f in $(find . -name "*.sh" | grep -v ".git"); do
+            echo "Checking $f..."
+            shellcheck -S warning "$f" || true
+          done

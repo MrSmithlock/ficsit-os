@@ -1,0 +1,5 @@
+#!/bin/bash
+TITLE="${1:-FICSIT OS}"
+BODY="${2:-System notification}"
+ICON="${3:-dialog-information}"
+notify-send -i "$ICON" -a "FICSIT OS" "$TITLE" "$BODY" -t 4000

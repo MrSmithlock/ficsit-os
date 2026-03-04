@@ -1,0 +1,64 @@
+# FICSIT OS - Meshtastic TUI Configuration
+# /etc/skel/.config/meshtastic/config.yaml
+# ==========================================
+# Connects to Meshtastic LoRa node via USB serial
+# Compatible with HackerGadgets AIO Expansion Board UART
+
+connection:
+  # Auto-detect serial port (uConsole AIO / USB)
+  port: auto
+  # Fallback ports in order
+  fallback_ports:
+    - /dev/ttyUSB0
+    - /dev/ttyACM0
+    - /dev/ttyS0
+  baud: 115200
+  timeout: 30
+
+# TUI Appearance
+ui:
+  theme: ficsit
+  colors:
+    primary: "#F5A623"
+    background: "#0F0F0F"
+    secondary: "#1A1A1A"
+    text: "#D4A853"
+    accent: "#E8890C"
+    error: "#FF4136"
+    success: "#2ECC40"
+  font: "JetBrains Mono"
+  border_style: rounded
+  show_signal_strength: true
+  show_battery: true
+  show_gps: true
+  timestamp_format: "%H:%M:%S"
+
+# Node settings
+node:
+  long_name: "FICSIT Pioneer"
+  short_name: "FCST"
+  # Configures node as client mode
+  role: CLIENT
+
+# Channel config
+channel:
+  name: "FicsitNet"
+  # Default region - change as needed
+  region: US
+  modem_preset: LONG_FAST
+
+# Message settings
+messages:
+  max_history: 500
+  notifications: true
+  notification_sound: false
+
+# GPS (if hardware available)
+gps:
+  enabled: auto
+  update_interval: 30
+
+# Logging
+logging:
+  level: info
+  file: ~/.local/share/meshtastic/meshtastic.log
