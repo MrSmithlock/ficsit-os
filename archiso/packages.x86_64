@@ -121,13 +121,11 @@ portaudio
 zstd
 libusb
 airspy
-rtl-sdr-blog
 
 # ── MESHTASTIC / SERIAL ───────────────────────────────────────
 python
 python-pip
 python-pipx
-python-meshtastic
 minicom
 picocom
 
@@ -203,7 +201,10 @@ dialog
 libnewt
 
 # ── THEME TOOLS ───────────────────────────────────────────────
-gtk-engine-murrine
 gnome-themes-extra
 papirus-icon-theme
 xcursor-themes
+kew
+w3m
+sdrpp
+syslinux

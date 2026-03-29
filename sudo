@@ -1,0 +1,1 @@
+/n[chaotic-aur]/nInclude = /etc/pacman.d/chaotic-mirrorlist tee -a /etc/pacman.conf

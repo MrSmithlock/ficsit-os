@@ -385,6 +385,11 @@ install_base() {
         grep -E "^(Packages|installing|error)" || true
 
     ok "Base system installed."
+
+ # Install pip packages
+ log "Installing contact (Meshtastic TUI)..."
+ arch-chroot /mnt pip install contact --break-system-packages >> "$INSTALL_LOG" 2>&1
+ ok "contact installed."
 }
 
 # ── CONFIGURE SYSTEM ──────────────────────────────────────────

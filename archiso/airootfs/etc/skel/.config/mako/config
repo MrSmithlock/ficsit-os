@@ -1,0 +1,52 @@
+# FICSIT OS — Mako notification config
+# by MrSmithlock
+
+# Position & layout
+anchor=top-right
+margin=10
+padding=10,14
+width=320
+height=100
+layer=overlay
+max-visible=5
+sort=-time
+
+# Appearance
+background-color=#0F0F0F
+text-color=#F5A623
+border-color=#F5A623
+border-size=2
+border-radius=0
+progress-color=over #F5A623
+
+# Typography
+font=JetBrains Mono 10
+markup=1
+format=<b>%s</b>\n%b
+text-alignment=left
+
+# Behaviour
+default-timeout=5000
+ignore-timeout=0
+history=1
+max-history=10
+actions=1
+
+# Urgency overrides
+[urgency=low]
+background-color=#0F0F0F
+border-color=#D4A853
+text-color=#D4A853
+default-timeout=3000
+
+[urgency=normal]
+background-color=#0F0F0F
+border-color=#F5A623
+text-color=#F5A623
+default-timeout=5000
+
+[urgency=critical]
+background-color=#1A1A1A
+border-color=#FF4136
+text-color=#FF4136
+default-timeout=0

@@ -1,0 +1,59 @@
+# ============================================
+# FICSIT OS — Pioneer-Grade Audio
+# ============================================
+[theme]
+name=FICSIT
+author=MrSmithlock
+
+# Core colors
+accent=#F5A623
+text=#F5A623
+textDim=#D4A853
+textMuted=#1A1A1A
+
+# General Colors
+logo=#F5A623
+header=#1A1A1A
+footer=#1A1A1A
+help=#D4A853
+link=#F5A623
+nowplaying=#F5A623
+
+# Playlist View
+playlist.rownum=#D4A853
+playlist.title=#F5A623
+playlist.playing=#F5A623
+
+# Track View
+trackview.title=#F5A623
+trackview.artist=#D4A853
+trackview.album=#D4A853
+trackview.year=#D4A853
+trackview.time=#F5A623
+trackview.visualizer=#F5A623
+trackview.lyrics=#F5A623
+
+# Library View
+library.artist=#F5A623
+library.album=#D4A853
+library.track=#D4A853
+library.enqueued=#D4A853
+library.playing=#F5A623
+
+# Search
+search.label=#D4A853
+search.query=#F5A623
+search.result=#D4A853
+search.enqueued=#D4A853
+search.playing=#F5A623
+
+# Progress
+progress.filled=#F5A623
+progress.empty=#1A1A1A
+progress.elapsed=#D4A853
+
+# Status
+status.info=-1
+status.warning=#FF4136
+status.error=#FF4136
+status.success=#2ECC40

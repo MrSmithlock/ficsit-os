@@ -14,7 +14,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROFILE_DIR="$REPO_ROOT/archiso"
-BUILD_WORK="/tmp/ficsit-work"
+BUILD_WORK="/home/mrsmithlock/Flash/ficsit-work"
 BUILD_OUT="$REPO_ROOT/output"
 
 # Create output dir early so LOG_FILE path is valid
